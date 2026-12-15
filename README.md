@@ -52,27 +52,59 @@ preferred_locations:
   - Sunnyvale
   - Santa Clara
   - San Jose
+  - Redwood City
+  - San Mateo
+  - Burlingame
+  - Foster City
+  - Oakland
+  - Fremont
+  - Milpitas
   - San Diego
+  - Carlsbad
   - Los Angeles
   - LA
   - Santa Monica
   - Culver City
+  - Playa Vista
+  - El Segundo
+  - Pasadena
+  - Burbank
   - Irvine
   - Long Beach
   - Atlanta
   - ATL
+  - Alpharetta
   - Phoenix
   - Scottsdale
   - Tempe
   - Chandler
+  - Mesa
+  - Gilbert
   - Tucson
   - Las Vegas
+  - Henderson
   - Sacramento
+  - Folsom
+  - Roseville
   - Denver
+  - Boulder
+  - Broomfield
   - Salt Lake City
+  - Lehi
+  - South Jordan
+  - Draper
   - Austin
+  - Dallas
+  - Fort Worth
+  - Plano
+  - Irving
+  - Frisco
+  - Richardson
   - Miami
+  - Coral Gables
+  - Doral
   - Tampa
+  - Petersburg
   - Orlando
   - Fort Lauderdale
   - Fort Myers
