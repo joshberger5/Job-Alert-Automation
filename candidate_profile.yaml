@@ -41,7 +41,7 @@ preferred_locations:
   - West Palm Beach
 remote_allowed: true
 open_to_contract: false
-minimum_salary: 85000
+minimum_salary: 120000
 feedback_thumbs_down_reasons:
   - Too senior
   - Too junior

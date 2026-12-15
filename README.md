@@ -80,7 +80,7 @@ preferred_locations:
   - West Palm Beach
 remote_allowed: true
 open_to_contract: false
-minimum_salary: 85000          # 0 = no salary filter
+minimum_salary: 120000         # 0 = no salary filter
 feedback_thumbs_down_reasons:  # reason tags used in the feedback UI
   - Too senior
   - Too junior
