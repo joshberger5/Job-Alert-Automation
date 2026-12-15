@@ -1,14 +1,44 @@
 preferred_locations:
   - Jacksonville
-  - Orange Park
-  - St. Augustine
-  - Saint Augustine
-  - St. Johns
-  - Saint Johns
-  - Fleming Island
-  - Nocatee
-  - Ponte Vedra
-  - Fernandina Beach
+  - Neptune Beach
+  - New York
+  - NYC
+  - San Francisco
+  - SF
+  - Bay Area
+  - Mountain View
+  - Menlo Park
+  - Palo Alto
+  - Cupertino
+  - Sunnyvale
+  - Santa Clara
+  - San Jose
+  - San Diego
+  - Los Angeles
+  - LA
+  - Santa Monica
+  - Culver City
+  - Irvine
+  - Long Beach
+  - Atlanta
+  - ATL
+  - Phoenix
+  - Scottsdale
+  - Tempe
+  - Chandler
+  - Tucson
+  - Las Vegas
+  - Sacramento
+  - Denver
+  - Salt Lake City
+  - Austin
+  - Miami
+  - Tampa
+  - Orlando
+  - Fort Lauderdale
+  - Fort Myers
+  - Boca Raton
+  - West Palm Beach
 remote_allowed: true
 open_to_contract: false
 minimum_salary: 85000
