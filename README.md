@@ -293,7 +293,7 @@ py -m pytest tests/ -v --ignore=tests/e2e/
 py -m pytest tests/e2e/ -v
 ```
 
-213 unit tests across 28 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
+229 unit tests across 28 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
 
 ### E2E fetcher health checks
 
@@ -317,11 +317,11 @@ The `e2e` pytest marker is registered in `pytest.ini`.
 | `test_job_processing_service.py` | 20 | All five result paths (duplicate, filtered_out, unverified_remote, scored_out, qualified); correct `repo.save` args per path; `JobEvaluated` + `JobQualified` events on qualified; `feedback_multiplier` on scored records; mixed-batch ordering |
 | `test_scoring_policy.py` | 9 | Word-boundary skill matching (Java ≠ JavaScript, C ≠ account), missing-skill penalties, `qualifies()` at/above/below threshold |
 | `test_experience_requirement.py` | 12 | Year-phrase parsing (trailing punctuation, `+` suffix, range), `UNKNOWN` when absent, gap classification (`WITHIN_IDEAL_RANGE`, `MODERATE_GAP`, `LARGE_GAP`), boundary cases at `ideal_max+4` and `ideal_max+5` |
-| `test_keyword_title_filter.py` | 14 | Role-type rejection fragments (data scientist, product manager, solutions engineer, test infrastructure, etc.), seniority hard-reject (staff software), whitelist overrides role-type reject, whitelist does not override hard reject, case-insensitivity, custom fragment injection |
+| `test_keyword_title_filter.py` | 22 | Role-type rejection fragments (data scientist, product manager, solutions engineer, test infrastructure, etc.), seniority hard-reject (staff software), whitelist overrides role-type reject, whitelist does not override hard reject, case-insensitivity, custom fragment injection |
 | `test_filtering_policy.py` | 21 | Contract filter, salary floor (below/above/missing/disabled), experience gap filter, remote=True/None/Europe logic, preferred-location whole-word match, `is_unverified_remote` classification |
 | `test_landstar_fetcher.py` | 19 | Field mapping, salary (annual + hourly→annual conversion, absent), remote detection (`hasVirtualLocation`, title, description), multi-location formatting, pagination, error handling |
 | `test_adzuna_similar_fetcher.py` | 10 | Job extraction from "Similar jobs" section, ID/salary/URL parsing, cross-seed deduplication, graceful degradation on HTTP errors and missing section |
-| `test_resume_profile_builder.py` | 12 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words |
+| `test_resume_profile_builder.py` | 18 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words |
 | `test_feedback_bias_service.py` | 10 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation |
 | `test_oracle_fetcher.py` | 3 | Field mapping from ICE REST response, detail-page description extraction, pagination |
 | `test_jsearch_fetcher.py` | 3 | Field mapping, `job_is_remote` handling, salary formatting |
