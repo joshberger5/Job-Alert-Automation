@@ -1,17 +1,79 @@
 preferred_locations:
   - Jacksonville
-  - Orange Park
-  - St. Augustine
-  - Saint Augustine
-  - St. Johns
-  - Saint Johns
-  - Fleming Island
-  - Nocatee
-  - Ponte Vedra
-  - Fernandina Beach
+  - Neptune Beach
+  - New York
+  - NYC
+  - San Francisco
+  - SF
+  - Bay Area
+  - Mountain View
+  - Menlo Park
+  - Palo Alto
+  - Cupertino
+  - Sunnyvale
+  - Santa Clara
+  - San Jose
+  - Redwood City
+  - San Mateo
+  - Burlingame
+  - Foster City
+  - Oakland
+  - Fremont
+  - Milpitas
+  - San Diego
+  - Carlsbad
+  - Los Angeles
+  - LA
+  - Santa Monica
+  - Culver City
+  - Playa Vista
+  - El Segundo
+  - Pasadena
+  - Burbank
+  - Irvine
+  - Long Beach
+  - Atlanta
+  - ATL
+  - Alpharetta
+  - Phoenix
+  - Scottsdale
+  - Tempe
+  - Chandler
+  - Mesa
+  - Gilbert
+  - Tucson
+  - Las Vegas
+  - Henderson
+  - Sacramento
+  - Folsom
+  - Roseville
+  - Denver
+  - Boulder
+  - Broomfield
+  - Salt Lake City
+  - Lehi
+  - South Jordan
+  - Draper
+  - Austin
+  - Dallas
+  - Fort Worth
+  - Plano
+  - Irving
+  - Frisco
+  - Richardson
+  - Miami
+  - Coral Gables
+  - Doral
+  - Tampa
+  - Petersburg
+  - Orlando
+  - Fort Lauderdale
+  - Fort Myers
+  - Boca Raton
+  - West Palm Beach
 remote_allowed: true
 open_to_contract: false
-minimum_salary: 85000
+minimum_salary: 120000
 feedback_thumbs_down_reasons:
   - Too senior
   - Too junior

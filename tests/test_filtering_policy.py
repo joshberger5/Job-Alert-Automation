@@ -145,6 +145,18 @@ def test_no_match_location_not_remote_filtered() -> None:
     assert _POLICY.allows(job, profile) is False
 
 
+def test_preferred_location_does_not_match_inside_word() -> None:
+    job: Job = _make_job(location="Orlando, FL", remote=None)
+    profile: CandidateProfile = _make_profile(preferred_locations=["LA"])
+    assert _POLICY.allows(job, profile) is False
+
+
+def test_preferred_location_abbreviation_matches_whole_word() -> None:
+    job: Job = _make_job(location="LA (Hybrid)", remote=None)
+    profile: CandidateProfile = _make_profile(preferred_locations=["LA"])
+    assert _POLICY.allows(job, profile) is True
+
+
 # ---------------------------------------------------------------------------
 # Bug fix: US city + description remote phrase must NOT pass allows()
 # ---------------------------------------------------------------------------
