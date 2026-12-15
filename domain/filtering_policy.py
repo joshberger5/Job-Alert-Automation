@@ -94,7 +94,8 @@ class FilteringPolicy:
         # 4. Location check
         location_text: str = job.location.lower()
         for location in profile.preferred_locations:
-            if location.lower() in location_text:
+            pattern: str = r"\b" + re.escape(location.lower()) + r"\b"
+            if re.search(pattern, location_text):
                 return True
 
         return False
