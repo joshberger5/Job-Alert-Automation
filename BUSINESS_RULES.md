@@ -72,6 +72,12 @@ satisfies either one.
   already-trimmed `feedback.json`
 - Only tokens with `|net_vote_score| >= 3` across all feedback records influence scoring
 - Net vote score is calculated per token across all feedback records
+- A token is what a reason tag refers to on the voted job: company name, level word
+  in the title, technology in the title, or the full title. Tags are mapped in
+  `application/feedback_bias_service.py`; renaming one in `candidate_profile.yaml`
+  requires updating that mapping
+- `Contract/not permanent`, `Wrong location`, `Interesting domain` and `Great pay`
+  are recorded but do not influence scoring
 
 ---
 

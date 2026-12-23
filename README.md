@@ -210,7 +210,17 @@ Jobs that fail the remote check but have explicit remote phrases (`"fully remote
 - **−2** for each skill in `job.required_skills` not present in the candidate's combined skill set (only applies when the fetcher populates `required_skills`; most don't — `RemoteOKFetcher` does via job tags).
 - **Qualifies** if `score ≥ 7` (`ScoringPolicy.MINIMUM_SCORE`).
 
-After scoring, `FeedbackBiasService` applies a personal multiplier derived from feedback vote history (`feedback.json`). Each vote record stores a `reasons[]` array; every token in the array independently accumulates net votes. Reason tokens with ≥ 3 net votes contribute `net_votes × 0.5` to the multiplier, clamped to `[0.5, 2.0]`. The adjusted score determines `"qualified"` or `"scored_out"`, and `feedback_multiplier` is written to `jobs_debug.json`.
+After scoring, `FeedbackBiasService` applies a personal multiplier derived from feedback vote history (`feedback.json`). Each vote record stores the job's title, company, and a `reasons[]` array. Each reason votes on the part of the job it describes, and jobs sharing that part are adjusted:
+
+| Reason | Applies to later jobs with |
+|---|---|
+| Good company / Bad company | the same company name |
+| Right level / Too senior / Too junior | the same level word in the title (`senior`, `junior`, `II`, …) |
+| Great tech stack / Wrong tech stack | the same technology in the title (from `tech_taxonomy.yaml`) |
+| Not relevant title | the same title |
+| Contract/not permanent, Wrong location, Interesting domain, Great pay | nothing — recorded, but a vote doesn't store enough to act on them |
+
+Any other custom reason is matched literally against the job text. Signals with at least 3 net votes in either direction contribute `net_votes × 0.5` to the multiplier, clamped to `[0.5, 2.0]`. The adjusted score determines `"qualified"` or `"scored_out"`, and `feedback_multiplier` is written to `jobs_debug.json`.
 
 ### 6 — LLM Title Filtering (optional)
 
