@@ -18,7 +18,7 @@ from domain.filtering_policy import FilteringPolicy
 from domain.job import Job
 from domain.scoring_policy import ScoringPolicy
 
-from application.feedback_bias_service import FeedbackBiasService
+from application.feedback_bias_service import FeedbackBiasService, unrecognized_reasons
 from application.job_processing_service import JobProcessingService
 from application.job_record import JobRecord
 from application.resume_profile_builder import ResumeProfileBuilder
@@ -261,7 +261,13 @@ def main() -> None:
         fetch_warnings: list[str]
         all_jobs, fetch_failures, fetch_warnings = _fetch_jobs(fetchers, timeout=_FETCHER_TIMEOUT)
         _update_fetcher_health(fetchers, fetch_failures)
-        warnings: list[str] = pre_warnings + fetch_warnings
+        reason_warnings: list[str] = [
+            f"Feedback reason '{reason}' isn't built in, so it only counts when a job's text contains it"
+            for reason in unrecognized_reasons(
+                profile.feedback_thumbs_up_reasons + profile.feedback_thumbs_down_reasons
+            )
+        ]
+        warnings: list[str] = pre_warnings + fetch_warnings + reason_warnings
         for fail in fetch_failures:
             print(f"  [{fail['company']}] FAILED: {fail.get('error', 'unknown')} (attempts: {fail.get('attempts', '?')})")
         for warning in warnings:

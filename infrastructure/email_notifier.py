@@ -35,6 +35,8 @@ def _vote_links(
     job_id: str,
     title: str,
     company: str,
+    location: str,
+    salary: str,
     pat: str,
 ) -> tuple[str, str]:
     """Return (thumbs_up_url, thumbs_down_url) for the feedback page."""
@@ -44,6 +46,8 @@ def _vote_links(
             "vote": vote,
             "title": title,
             "company": company,
+            "location": location,
+            "salary": salary,
         })
         return f"{base_url}?{qs}#{pat}"
     return _build("+1"), _build("-1")
@@ -86,7 +90,7 @@ def _job_card(job: JobRecord) -> str:
         up_url: str
         down_url: str
         up_url, down_url = _vote_links(
-            _FEEDBACK_BASE_URL, job_id, title, company, pat
+            _FEEDBACK_BASE_URL, job_id, title, company, location, salary or "", pat
         )
         _thumb_up: str = (
             '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjM2I4MmY2IiBkPSJNMSAyMWg0VjlIMXYxMnptMjItMTFjMC0xLjEtLjktMi0yLTJoLTYuMzFsLjk1LTQuNTcuMDMtLjMyYzAtLjQxLS4xNy0uNzktLjQ0LTEuMDZMMTQuMTcgMSA3LjU5IDcuNTlDNy4yMiA3Ljk1IDcgOC40NSA3IDl2MTBjMCAxLjEuOSAyIDIgMmg5Yy44MyAwIDEuNTQtLjUgMS44NC0xLjIybDMuMDItNy4wNWMuMDktLjIzLjE0LS40Ny4xNC0uNzN2LTJ6Ii8+PC9zdmc+"'

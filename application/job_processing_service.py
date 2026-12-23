@@ -86,7 +86,7 @@ class JobProcessingService:
                     uv_raw, uv_raw_breakdown = self.scoring_policy.evaluate(job, self.profile)
                     uv_score, uv_breakdown, uv_multiplier = self._feedback_bias.apply(
                         uv_raw, job.description + " " + job.title, uv_raw_breakdown,
-                        title=job.title, company=job.company,
+                        job=job,
                     )
                     self.repository.save(job, uv_score, False)
                     record["result"] = "unverified_remote"
@@ -106,7 +106,7 @@ class JobProcessingService:
             bias_multiplier: float
             final_score, final_breakdown, bias_multiplier = self._feedback_bias.apply(
                 score, job.description + " " + job.title, breakdown,
-                title=job.title, company=job.company,
+                job=job,
             )
             qualified: bool = self.scoring_policy.qualifies(final_score)
             self.repository.save(job, final_score, qualified)

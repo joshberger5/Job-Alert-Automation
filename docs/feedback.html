@@ -133,8 +133,10 @@
     const params = new URLSearchParams(window.location.search);
     const jobId = params.get("job_id") || "";
     const vote = params.get("vote") || "";
-    const title = decodeURIComponent(params.get("title") || "");
-    const company = decodeURIComponent(params.get("company") || "");
+    const title = params.get("title") || "";
+    const company = params.get("company") || "";
+    const jobLocation = params.get("location") || "";
+    const salary = params.get("salary") || "";
     const token = window.location.hash.replace(/^#/, "");
 
     const OWNER = "joshberger5";
@@ -185,6 +187,8 @@
                 job_id: jobId,
                 title: title,
                 company: company,
+                location: jobLocation,
+                salary: salary,
                 vote: vote,
                 reasons: reasons,
                 voted_at: new Date().toISOString(),

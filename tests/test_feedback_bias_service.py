@@ -1,10 +1,16 @@
 import json
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 
-from application.feedback_bias_service import FeedbackBiasService
+from application.feedback_bias_service import (
+    BUILT_IN_REASONS,
+    FeedbackBiasService,
+    unrecognized_reasons,
+)
+from domain.job import Job
 
 
 # ---------------------------------------------------------------------------
@@ -187,55 +193,71 @@ def test_multi_reason_accumulates_independently(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Reason tags offered by the feedback page
+# Built-in reasons
 # ---------------------------------------------------------------------------
 
 
-def _service_with_votes(
-    tmp_path: Path, vote: str, reasons: list[str], title: str, company: str, count: int = 3
-) -> FeedbackBiasService:
-    entries: list[dict[str, object]] = [
-        {"job_id": f"job-{i}", "vote": vote, "reasons": reasons, "title": title, "company": company}
-        for i in range(count)
-    ]
-    with patch("application.feedback_bias_service._FEEDBACK_PATH", _write_feedback(tmp_path, entries)):
+def _job(**fields: Any) -> Job:
+    base: dict[str, Any] = {
+        "id": "x", "title": "Developer", "company": "Other", "location": "Tampa, FL", "description": "",
+    }
+    return Job(**{**base, **fields})
+
+
+# The job every vote below is cast on.
+_VOTED: dict[str, object] = {
+    "title": "Senior Java Engineer",
+    "company": "Acme Corp",
+    "location": "Austin, TX",
+    "salary": "$100,000 - $150,000",
+}
+
+
+def _service_with_votes(tmp_path: Path, vote: str, reasons: list[str], count: int = 3, **voted: object) -> FeedbackBiasService:
+    entry: dict[str, object] = {**_VOTED, **voted, "vote": vote, "reasons": reasons}
+    with patch("application.feedback_bias_service._FEEDBACK_PATH", _write_feedback(tmp_path, [entry] * count)):
         return FeedbackBiasService()
 
 
-@pytest.mark.parametrize(
-    ("vote", "reason", "same", "different", "expected"),
-    [
-        ("+1", "Good company", ("Any Role", "ACME Corp"), ("Senior Java Engineer", "Other"), 2.0),
-        ("-1", "Bad company", ("Any Role", "ACME Corp"), ("Senior Java Engineer", "Other"), 0.5),
-        ("+1", "Right level", ("Sr. Developer", "Other"), ("Developer II", "Acme Corp"), 2.0),
-        ("-1", "Too senior", ("Sr. Developer", "Other"), ("Developer II", "Acme Corp"), 0.5),
-        ("-1", "Too junior", ("Sr. Developer", "Other"), ("Developer II", "Acme Corp"), 0.5),
-        ("+1", "Great tech stack", ("Java Developer", "Other"), ("JavaScript Developer", "Acme Corp"), 2.0),
-        ("-1", "Wrong tech stack", ("Java Developer", "Other"), ("JavaScript Developer", "Acme Corp"), 0.5),
-        ("-1", "Not relevant title", ("senior java  engineer", "Other"), ("Java Engineer", "Acme Corp"), 0.5),
-    ],
-)
-def test_page_reason_affects_only_similar_jobs(
-    tmp_path: Path,
-    vote: str,
-    reason: str,
-    same: tuple[str, str],
-    different: tuple[str, str],
-    expected: float,
+def _multiplier(svc: FeedbackBiasService, job: Job) -> float:
+    return svc.apply(10, f"{job.description} {job.title}", {}, job=job)[2]
+
+
+# reason, vote, a job it should affect, a job it should not
+_REASON_CASES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
+    ("Good company", "+1", {"company": "ACME Corp"}, {"company": "Acme Labs"}),
+    ("Bad company", "-1", {"company": "ACME Corp"}, {"company": "Acme Labs"}),
+    ("Interesting domain", "+1", {"company": "ACME Corp"}, {"company": "Acme Labs"}),
+    ("Right level", "+1", {"title": "Sr. Developer"}, {"title": "Developer II"}),
+    ("Too senior", "-1", {"title": "Sr. Developer"}, {"title": "Developer II"}),
+    ("Too junior", "-1", {"title": "Sr. Developer"}, {"title": "Developer II"}),
+    ("Great tech stack", "+1", {"title": "Java Developer"}, {"title": "JavaScript Developer"}),
+    ("Wrong tech stack", "-1", {"title": "Java Developer"}, {"title": "JavaScript Developer"}),
+    ("Not relevant title", "-1", {"title": "senior java  engineer"}, {"title": "Java Engineer"}),
+    ("Wrong location", "-1", {"location": "Austin, Texas"}, {"location": "Dallas, TX"}),
+    ("Contract/not permanent", "-1", {"employment_type": "contractor"}, {"employment_type": "full-time"}),
+    ("Great pay", "+1", {"salary": "$150,000"}, {"salary": "$149,999"}),
+]
+
+
+@pytest.mark.parametrize(("reason", "vote", "similar", "different"), _REASON_CASES)
+def test_reason_changes_scores_of_similar_jobs_only(
+    tmp_path: Path, reason: str, vote: str, similar: dict[str, Any], different: dict[str, Any]
 ) -> None:
-    """Votes on 'Senior Java Engineer' at Acme Corp move jobs that share what the tag is about."""
-    svc: FeedbackBiasService = _service_with_votes(
-        tmp_path, vote, [reason], "Senior Java Engineer", "Acme Corp"
-    )
-    assert svc.apply(10, "", {}, title=same[0], company=same[1])[2] == expected
-    assert svc.apply(10, "", {}, title=different[0], company=different[1])[2] == 1.0
+    svc: FeedbackBiasService = _service_with_votes(tmp_path, vote, [reason])
+    assert _multiplier(svc, _job(**similar)) == (2.0 if vote == "+1" else 0.5)
+    assert _multiplier(svc, _job(**different)) == 1.0
 
 
-def test_page_reason_needs_three_net_votes(tmp_path: Path) -> None:
-    svc: FeedbackBiasService = _service_with_votes(
-        tmp_path, "-1", ["Bad company"], "Engineer", "Acme Corp", count=2
-    )
-    assert svc.apply(10, "", {}, title="Engineer", company="Acme Corp")[2] == 1.0
+def test_every_built_in_reason_has_a_case_above() -> None:
+    """Guards the code's own list, not candidate_profile.yaml, so editing settings can't fail it."""
+    assert {reason.lower() for reason, *_ in _REASON_CASES} == BUILT_IN_REASONS
+
+
+def test_reason_needs_three_net_votes(tmp_path: Path) -> None:
+    for reason, vote, similar, _ in _REASON_CASES:
+        svc: FeedbackBiasService = _service_with_votes(tmp_path, vote, [reason], count=2)
+        assert _multiplier(svc, _job(**similar)) == 1.0, reason
 
 
 def test_opposite_votes_cancel_out(tmp_path: Path) -> None:
@@ -245,21 +267,53 @@ def test_opposite_votes_cancel_out(tmp_path: Path) -> None:
     path: Path = _write_feedback(tmp_path, [up] * 3 + [down] * 3)
     with patch("application.feedback_bias_service._FEEDBACK_PATH", path):
         svc: FeedbackBiasService = FeedbackBiasService()
-    assert svc.apply(10, "", {}, title="Senior Engineer")[2] == 1.0
+    assert _multiplier(svc, _job(title="Senior Engineer")) == 1.0
 
 
-def test_votes_without_title_or_company_do_not_match_blank_jobs(tmp_path: Path) -> None:
+def test_votes_missing_details_do_not_match_blank_jobs(tmp_path: Path) -> None:
+    """Votes recorded before location and salary were stored, or with empty fields."""
     svc: FeedbackBiasService = _service_with_votes(
-        tmp_path, "-1", ["Bad company", "Not relevant title"], "", ""
+        tmp_path, "-1", ["Bad company", "Not relevant title", "Wrong location", "Great pay"],
+        title=None, company="", location=None, salary=None,
     )
-    assert svc.apply(10, "", {})[2] == 1.0
+    assert _multiplier(svc, _job(title="", company="", location="", salary=None)) == 1.0
 
 
-def test_reasons_without_enough_detail_do_not_change_scores(tmp_path: Path) -> None:
-    """These are ignored even when the job text happens to contain the same words."""
-    reasons: list[str] = ["Contract/not permanent", "Wrong location", "Interesting domain", "Great pay"]
-    svc: FeedbackBiasService = _service_with_votes(
-        tmp_path, "+1", reasons, "Senior Java Engineer", "Acme Corp"
-    )
-    content: str = "Great pay in an interesting domain."
-    assert svc.apply(10, content, {}, title="Senior Java Engineer", company="Acme Corp")[2] == 1.0
+@pytest.mark.parametrize(
+    ("voted", "other", "matches"),
+    [
+        ("Remote, Canada", "Remote, Canada", True),
+        ("Remote, Canada", "Remote, US", False),
+        ("2 Locations", "2 Locations", False),  # says nothing about where the job is
+    ],
+)
+def test_wrong_location_edge_cases(tmp_path: Path, voted: str, other: str, matches: bool) -> None:
+    svc: FeedbackBiasService = _service_with_votes(tmp_path, "-1", ["Wrong location"], location=voted)
+    assert _multiplier(svc, _job(location=other)) == (0.5 if matches else 1.0)
+
+
+@pytest.mark.parametrize(
+    ("fields", "is_contract"),
+    [
+        ({"title": "Remote Java Developer: CI/CD Contract"}, True),
+        ({"description": "This is a 6-month contract."}, True),
+        ({"description": "Contract-to-hire role."}, True),
+        ({"title": "Contracts Manager"}, False),
+        ({"title": "Smart Contract Engineer"}, False),
+        ({"description": "This is not a contract position."}, False),
+        ({"description": "Negotiate contracts with vendors."}, False),
+    ],
+)
+def test_contract_reason_detection(tmp_path: Path, fields: dict[str, Any], is_contract: bool) -> None:
+    svc: FeedbackBiasService = _service_with_votes(tmp_path, "-1", ["Contract/not permanent"])
+    assert _multiplier(svc, _job(**fields)) == (0.5 if is_contract else 1.0)
+
+
+def test_great_pay_ignores_hourly_rates(tmp_path: Path) -> None:
+    """An hourly figure would otherwise make every salaried job look better paid."""
+    svc: FeedbackBiasService = _service_with_votes(tmp_path, "+1", ["Great pay"], salary="$60")
+    assert _multiplier(svc, _job(salary="$90,000")) == 1.0
+
+
+def test_unrecognized_reasons_reports_only_custom_ones() -> None:
+    assert unrecognized_reasons(["Good company", "Terrible company"]) == ["Terrible company"]

@@ -210,17 +210,19 @@ Jobs that fail the remote check but have explicit remote phrases (`"fully remote
 - **−2** for each skill in `job.required_skills` not present in the candidate's combined skill set (only applies when the fetcher populates `required_skills`; most don't — `RemoteOKFetcher` does via job tags).
 - **Qualifies** if `score ≥ 7` (`ScoringPolicy.MINIMUM_SCORE`).
 
-After scoring, `FeedbackBiasService` applies a personal multiplier derived from feedback vote history (`feedback.json`). Each vote record stores the job's title, company, and a `reasons[]` array. Each reason votes on the part of the job it describes, and jobs sharing that part are adjusted:
+After scoring, `FeedbackBiasService` applies a personal multiplier derived from feedback vote history (`feedback.json`). Each vote record stores the job's title, company, location, salary, and a `reasons[]` array. Each reason votes on the part of the job it describes, and jobs sharing that part are adjusted:
 
 | Reason | Applies to later jobs with |
 |---|---|
-| Good company / Bad company | the same company name |
+| Good company / Bad company / Interesting domain | the same company name (a vote doesn't record the job's industry, so the company stands in for it) |
 | Right level / Too senior / Too junior | the same level word in the title (`senior`, `junior`, `II`, …) |
 | Great tech stack / Wrong tech stack | the same technology in the title (from `tech_taxonomy.yaml`) |
 | Not relevant title | the same title |
-| Contract/not permanent, Wrong location, Interesting domain, Great pay | nothing — recorded, but a vote doesn't store enough to act on them |
+| Wrong location | the same city; for remote jobs, the same full location text |
+| Contract/not permanent | any sign of contract work in the employment type, title, or description |
+| Great pay | a listed annual salary at least as high as the job voted on |
 
-Any other custom reason is matched literally against the job text. Signals with at least 3 net votes in either direction contribute `net_votes × 0.5` to the multiplier, clamped to `[0.5, 2.0]`. The adjusted score determines `"qualified"` or `"scored_out"`, and `feedback_multiplier` is written to `jobs_debug.json`.
+Any other custom reason is matched literally against the job text, and the run log prints a warning so a renamed built-in reason doesn't go unnoticed. Signals with at least 3 net votes in either direction contribute `net_votes × 0.5` to the multiplier, clamped to `[0.5, 2.0]`. The adjusted score determines `"qualified"` or `"scored_out"`, and `feedback_multiplier` is written to `jobs_debug.json`.
 
 ### 6 — LLM Title Filtering (optional)
 
@@ -316,7 +318,7 @@ When `FEEDBACK_PAT` is set, each qualified job card in the email contains 👍 a
 
 **`feedback.json` schema** (each record):
 ```json
-{ "job_id": "...", "vote": 1, "title": "...", "company": "...", "reasons": ["Great tech stack"], "voted_at": "2026-03-16T12:00:00" }
+{ "job_id": "...", "vote": 1, "title": "...", "company": "...", "location": "...", "salary": "...", "reasons": ["Great tech stack"], "voted_at": "2026-03-16T12:00:00" }
 ```
 
 `vote` is `1` (thumbs-up) or `-1` (thumbs-down). `reasons` is a non-empty array. The file holds at most 50 records; resetting history requires deleting it.
@@ -335,7 +337,7 @@ py -m pytest tests/ -v --ignore=tests/e2e/
 py -m pytest tests/e2e/ -v
 ```
 
-269 unit tests across 29 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
+286 unit tests across 29 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
 
 ### E2E fetcher health checks
 
@@ -364,13 +366,13 @@ The `e2e` pytest marker is registered in `pytest.ini`.
 | `test_landstar_fetcher.py` | 19 | Field mapping, salary (annual + hourly→annual conversion, absent), remote detection (`hasVirtualLocation`, title, description), multi-location formatting, pagination, error handling |
 | `test_adzuna_similar_fetcher.py` | 10 | Job extraction from "Similar jobs" section, ID/salary/URL parsing, cross-seed deduplication, graceful degradation on HTTP errors and missing section |
 | `test_resume_profile_builder.py` | 25 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words; company-name and mobile stop words; skill weights by category; years of experience from date ranges |
-| `test_feedback_bias_service.py` | 22 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation; every reason on the feedback page affects only similar jobs |
+| `test_feedback_bias_service.py` | 38 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation; every built-in reason affects similar jobs only, and one without a test case fails the suite; contract, location and pay edge cases |
 | `test_oracle_fetcher.py` | 3 | Field mapping from ICE REST response, detail-page description extraction, pagination |
 | `test_jsearch_fetcher.py` | 3 | Field mapping, `job_is_remote` handling, salary formatting |
 | `test_fetcher_health.py` | 10 | Consecutive failure increment, reset on success, new vs existing fetchers, timeout as failure, multi-fetcher isolation, timestamp recording |
 | `test_main_retry.py` | 4 | `_run_fetcher` succeeds on first attempt, retries once on failure, records failure after 2 attempts; a `TimeoutError` is retried like any other error |
 | `test_detail_timeout.py` | 3 | `_DETAIL_TIMEOUT == 12` in `WorkdayFetcher`, `IcimsFetcher`, `AdzunaSimilarFetcher` |
-| `test_email_notifier.py` | 15 | Run Log rendering, HTML escaping, score-descending ordering in all four email sections, input list not mutated; vote links present/absent/URL-structured, vote link color and icon implementation |
+| `test_email_notifier.py` | 16 | Run Log rendering, HTML escaping, score-descending ordering in all four email sections, input list not mutated; vote links present/absent/URL-structured, vote link color and icon implementation; the vote page sends every field the link carries |
 | `test_email_archiver.py` | 6 | Directory creation, correct filename and content, oldest-file trimming when over max, PAT redaction in archived HTML |
 | `test_feedback_json_trim.py` | 3 | `_trim_votes()` keeps last 50, no-op under 50, sorts by `voted_at` before trimming |
 | `test_tee.py` | 6 | `Tee` write/flush forwarding to primary and secondary streams |

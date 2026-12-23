@@ -401,8 +401,8 @@ def test_scored_record_has_feedback_multiplier() -> None:
     assert records[0]["feedback_multiplier"] == 1.0
 
 
-def test_job_title_and_company_are_passed_to_feedback_bias() -> None:
-    """Both scored and unverified-remote jobs need these for votes to match them."""
+def test_job_is_passed_to_feedback_bias() -> None:
+    """Both scored and unverified-remote jobs need it for votes to match them."""
     for filtering in (_make_filtering(), _make_filtering(allows=False, is_unverified_remote=True)):
         bias: MagicMock = MagicMock()
         bias.apply.return_value = (10, {}, 1.0)
@@ -414,5 +414,6 @@ def test_job_title_and_company_are_passed_to_feedback_bias() -> None:
             event_publisher=_make_publisher(),
             feedback_bias_service=bias,
         )
-        svc.process([_make_job(title="Senior Engineer", company="Big Corp")])
-        assert bias.apply.call_args.kwargs == {"title": "Senior Engineer", "company": "Big Corp"}
+        job: Job = _make_job()
+        svc.process([job])
+        assert bias.apply.call_args.kwargs == {"job": job}
