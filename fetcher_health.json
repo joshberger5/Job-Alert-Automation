@@ -1,27 +1,52 @@
 {
   "JPMorgan Chase": {
-    "consecutive_failures": 30,
+    "consecutive_failures": 31,
     "last_error": "401 Client Error: Unauthorized for url: https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/11.13.18.05/recruitingICEJobRequisitions?finder=findReqs%3Bkeyword%3Djava%3Blimit%3D25%3Boffset%3D0&expand=requisitionList&onlyData=true",
-    "last_failed_at": "2026-03-31T22:50:28"
+    "last_failed_at": "2026-12-23T03:37:06"
   },
   "CSX": {
-    "consecutive_failures": 30,
+    "consecutive_failures": 31,
     "last_error": "401 Client Error: Unauthorized for url: https://fa-eowa-saasfaprod1.fa.ocs.oraclecloud.com/hcmRestApi/resources/11.13.18.05/recruitingICEJobRequisitions?finder=findReqs%3Bkeyword%3Djava%3Blimit%3D25%3Boffset%3D0&expand=requisitionList&onlyData=true",
-    "last_failed_at": "2026-03-31T22:50:28"
+    "last_failed_at": "2026-12-23T03:37:06"
   },
   "Florida Blue": {
-    "consecutive_failures": 30,
+    "consecutive_failures": 31,
     "last_error": "401 Client Error: Unauthorized for url: https://fa-etum-saasfaprod1.fa.ocs.oraclecloud.com/hcmRestApi/resources/11.13.18.05/recruitingICEJobRequisitions?finder=findReqs%3Bkeyword%3Djava%3Blimit%3D25%3Boffset%3D0&expand=requisitionList&onlyData=true",
-    "last_failed_at": "2026-03-31T22:50:28"
+    "last_failed_at": "2026-12-23T03:37:06"
   },
   "GEICO": {
-    "consecutive_failures": 0,
-    "last_error": "HTTPSConnectionPool(host='geico.wd1.myworkdayjobs.com', port=443): Read timed out. (read timeout=10)",
-    "last_failed_at": "2026-03-23T11:04:38"
+    "consecutive_failures": 1,
+    "last_error": "429 Client Error: Too Many Requests for url: https://geico.wd1.myworkdayjobs.com/wday/cxs/geico/External/jobs",
+    "last_failed_at": "2026-12-23T03:37:06"
   },
   "Allstate": {
+    "consecutive_failures": 2,
+    "last_error": "429 Client Error: Too Many Requests for url: https://allstate.wd5.myworkdayjobs.com/wday/cxs/allstate/allstate_careers/jobs",
+    "last_failed_at": "2026-12-23T03:37:06"
+  },
+  "FIS Global": {
     "consecutive_failures": 1,
-    "last_error": "520 Server Error: <none> for url: https://allstate.wd5.myworkdayjobs.com/wday/cxs/allstate/allstate_careers/jobs",
-    "last_failed_at": "2026-03-31T22:50:28"
+    "last_error": "429 Client Error: Too Many Requests for url: https://fis.wd5.myworkdayjobs.com/wday/cxs/fis/SearchJobs/jobs",
+    "last_failed_at": "2026-12-23T03:37:06"
+  },
+  "VyStar Credit Union": {
+    "consecutive_failures": 1,
+    "last_error": "429 Client Error: Too Many Requests for url: https://vystarcu.wd1.myworkdayjobs.com/wday/cxs/vystarcu/Careers/jobs",
+    "last_failed_at": "2026-12-23T03:37:06"
+  },
+  "Bank of America": {
+    "consecutive_failures": 2,
+    "last_error": "403 Client Error: Forbidden for url: https://careers.bankofamerica.com/services/jobssearchservlet?start=0&rows=50&search=jobsByLocation&searchstring=Jacksonville%2C+FL&keywords=Java",
+    "last_failed_at": "2026-12-23T03:37:06"
+  },
+  "FNF": {
+    "consecutive_failures": 1,
+    "last_error": "HTTPSConnectionPool(host='careers-fnf.icims.com', port=443): Max retries exceeded with url: /sitemap.xml (Caused by NameResolutionError(\"HTTPSConnection(host='careers-fnf.icims.com', port=443): Failed to resolve 'careers-fnf.icims.com' ([Errno -2] Name or service not known)\"))",
+    "last_failed_at": "2026-12-23T03:37:06"
+  },
+  "Availity": {
+    "consecutive_failures": 1,
+    "last_error": "429 Client Error: Too Many Requests for url: https://availity.wd1.myworkdayjobs.com/wday/cxs/availity/Availity_Careers_US/jobs",
+    "last_failed_at": "2026-12-23T03:37:06"
   }
 }
