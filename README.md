@@ -335,7 +335,7 @@ py -m pytest tests/ -v --ignore=tests/e2e/
 py -m pytest tests/e2e/ -v
 ```
 
-229 unit tests across 28 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
+269 unit tests across 29 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
 
 ### E2E fetcher health checks
 
@@ -356,27 +356,28 @@ The `e2e` pytest marker is registered in `pytest.ini`.
 | `test_boa_fetcher.py` | 3 | Field mapping (`family \| lob` description, URL construction), pagination, missing `jcrURL` → `url=None` |
 | `test_remoteok_fetcher.py` | 3 | Metadata element skipped, `location: null` → `"Worldwide"`, `tags: null` → `required_skills=[]` |
 | `test_weworkremotely_fetcher.py` | 4 | Region filtering (`"Europe Only"` skipped), no-colon title fallback, HTML description stripping |
-| `test_job_processing_service.py` | 20 | All five result paths (duplicate, filtered_out, unverified_remote, scored_out, qualified); correct `repo.save` args per path; `JobEvaluated` + `JobQualified` events on qualified; `feedback_multiplier` on scored records; mixed-batch ordering |
-| `test_scoring_policy.py` | 9 | Word-boundary skill matching (Java ≠ JavaScript, C ≠ account), missing-skill penalties, `qualifies()` at/above/below threshold |
+| `test_job_processing_service.py` | 23 | All five result paths (duplicate, filtered_out, unverified_remote, scored_out, qualified); correct `repo.save` args per path; `JobEvaluated` + `JobQualified` events on qualified; `feedback_multiplier` on scored records; mixed-batch ordering; exact `filter_reason` per rejecting rule; title and company passed to feedback bias |
+| `test_scoring_policy.py` | 12 | Word-boundary skill matching (Java ≠ JavaScript, C ≠ account), missing-skill penalties, `qualifies()` at/above/below threshold; secondary and tertiary skill weights |
 | `test_experience_requirement.py` | 12 | Year-phrase parsing (trailing punctuation, `+` suffix, range), `UNKNOWN` when absent, gap classification (`WITHIN_IDEAL_RANGE`, `MODERATE_GAP`, `LARGE_GAP`), boundary cases at `ideal_max+4` and `ideal_max+5` |
 | `test_keyword_title_filter.py` | 22 | Role-type rejection fragments (data scientist, product manager, solutions engineer, test infrastructure, etc.), seniority hard-reject (staff software), whitelist overrides role-type reject, whitelist does not override hard reject, case-insensitivity, custom fragment injection |
 | `test_filtering_policy.py` | 21 | Contract filter, salary floor (below/above/missing/disabled), experience gap filter, remote=True/None/Europe logic, preferred-location whole-word match, `is_unverified_remote` classification |
 | `test_landstar_fetcher.py` | 19 | Field mapping, salary (annual + hourly→annual conversion, absent), remote detection (`hasVirtualLocation`, title, description), multi-location formatting, pagination, error handling |
 | `test_adzuna_similar_fetcher.py` | 10 | Job extraction from "Similar jobs" section, ID/salary/URL parsing, cross-seed deduplication, graceful degradation on HTTP errors and missing section |
-| `test_resume_profile_builder.py` | 18 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words |
-| `test_feedback_bias_service.py` | 10 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation |
+| `test_resume_profile_builder.py` | 25 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words; company-name and mobile stop words; skill weights by category; years of experience from date ranges |
+| `test_feedback_bias_service.py` | 22 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation; every reason on the feedback page affects only similar jobs |
 | `test_oracle_fetcher.py` | 3 | Field mapping from ICE REST response, detail-page description extraction, pagination |
 | `test_jsearch_fetcher.py` | 3 | Field mapping, `job_is_remote` handling, salary formatting |
-| `test_fetcher_result.py` | 2 | `FetcherFailure` TypedDict field presence and types |
 | `test_fetcher_health.py` | 10 | Consecutive failure increment, reset on success, new vs existing fetchers, timeout as failure, multi-fetcher isolation, timestamp recording |
-| `test_main_retry.py` | 4 | `_run_fetcher` succeeds on first attempt, retries once on failure, records failure after 2 attempts |
+| `test_main_retry.py` | 4 | `_run_fetcher` succeeds on first attempt, retries once on failure, records failure after 2 attempts; a `TimeoutError` is retried like any other error |
 | `test_detail_timeout.py` | 3 | `_DETAIL_TIMEOUT == 12` in `WorkdayFetcher`, `IcimsFetcher`, `AdzunaSimilarFetcher` |
 | `test_email_notifier.py` | 15 | Run Log rendering, HTML escaping, score-descending ordering in all four email sections, input list not mutated; vote links present/absent/URL-structured, vote link color and icon implementation |
 | `test_email_archiver.py` | 6 | Directory creation, correct filename and content, oldest-file trimming when over max, PAT redaction in archived HTML |
 | `test_feedback_json_trim.py` | 3 | `_trim_votes()` keeps last 50, no-op under 50, sorts by `voted_at` before trimming |
 | `test_tee.py` | 6 | `Tee` write/flush forwarding to primary and secondary streams |
-| `test_main_timeout.py` | 2 | `_fetch_jobs` returns 3-tuple; timed-out fetcher recorded as failure |
+| `test_main_timeout.py` | 3 | Jobs and failures collected separately; a truly hung fetcher is skipped at the deadline without losing other results; detail batch caps stay below the fetcher timeout |
 | `test_fetcher_registry.py` | 1 | FIS Global WorkdayFetcher has `fetch_descriptions=True` |
+| `test_title_filter_service.py` | 4 | Keyword stage then optional LLM stage: which jobs each sees, `llm_filtered` and `llm_relevant` marking |
+| `test_latex_resume_parser.py` | 12 | Preamble, comments, escapes, formatting commands and resume macros converted to plain text |
 
 Fixtures (JSON, HTML, RSS) live in `tests/fixtures/` — either trimmed real API responses or synthetic data matching the exact schema each fetcher expects.
 
