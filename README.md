@@ -150,7 +150,7 @@ py main.py
 
 ### 2 — Fetching
 
-All fetchers implement the `JobFetcher` protocol (`fetch() -> list[Job]`) and run **concurrently** via `ThreadPoolExecutor`. Each has a 120-second wall-clock timeout; a hung fetcher is skipped without blocking the rest. Each fetcher is attempted up to **2 times** before being recorded as a `FetcherFailure` and skipped. Fetcher wiring lives in `infrastructure/fetcher_registry.py`.
+All fetchers implement the `JobFetcher` protocol (`fetch() -> list[Job]`) and run **concurrently** via `ThreadPoolExecutor`. Each has a 120-second wall-clock timeout covering all of its attempts; a hung fetcher is recorded as `TIMEOUT` and skipped without blocking the rest. Each fetcher is attempted up to **2 times** before being recorded as a `FetcherFailure` and skipped. Fetcher wiring lives in `infrastructure/fetcher_registry.py`.
 
 | Source | Class | API Mechanism |
 |---|---|---|
@@ -174,7 +174,7 @@ All fetchers implement the `JobFetcher` protocol (`fetch() -> list[Job]`) and ru
 | JPMorgan Chase, CSX, Florida Blue | `OracleFetcher` | Oracle Cloud HCM ICE REST endpoint (`/hcmRestApi/resources/…/recruitingICEJobRequisitions`); detail page per job for description, **parallelized** |
 | JSearch (local + remote) | `JSearchFetcher` | RapidAPI JSearch endpoint — **optional**, only wired when `JSEARCH_API_KEY` is set; 3-day recency window |
 
-Detail-page fetches inside `WorkdayFetcher`, `IcimsFetcher`, `IcimsSitemapFetcher`, and `OracleFetcher` use `ThreadPoolExecutor(max_workers=10)` with a **12-second** per-request timeout and a **120-second** batch cap.
+Detail-page fetches inside `WorkdayFetcher`, `IcimsFetcher`, `IcimsSitemapFetcher`, and `OracleFetcher` use `ThreadPoolExecutor(max_workers=10)` with a **12-second** per-request timeout and a **90-second** batch cap — shorter than the 120-second fetcher timeout, so a slow batch normally still returns its partial results.
 
 ### 3 — Keyword Title Filtering
 

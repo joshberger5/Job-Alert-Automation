@@ -1,4 +1,4 @@
-"""Tests for _run_fetcher retry behavior (red until Plan 02-02 is implemented)."""
+"""Tests for _run_fetcher retry behavior."""
 from unittest.mock import MagicMock
 
 from main import _run_fetcher
@@ -56,13 +56,10 @@ def test_run_fetcher_fails_after_two_attempts() -> None:
     assert "fail2" in failure["error"]
 
 
-def test_run_fetcher_no_retry_on_timeout() -> None:
-    """_run_fetcher propagates TimeoutError up (it is NOT caught here)."""
-    fetcher: MagicMock = _make_fetcher([TimeoutError("wall clock")])
-    try:
-        _run_fetcher(fetcher)
-        # If TimeoutError is swallowed and a failure is returned, that's wrong
-        # but we document this expectation; the test passes if TimeoutError raises
-        # OR if the implementation catches it gracefully (Plan 02 decides)
-    except TimeoutError:
-        pass  # expected — _run_fetcher propagates TimeoutError
+def test_run_fetcher_retries_timeout_error() -> None:
+    """A TimeoutError raised by the fetcher itself is retried like any other error."""
+    fetcher: MagicMock = _make_fetcher([TimeoutError("slow"), TimeoutError("still slow")])
+    _, result_jobs, failure = _run_fetcher(fetcher)
+    assert fetcher.fetch.call_count == 2
+    assert result_jobs == []
+    assert failure == {"company": "TestCo", "error": "still slow", "attempts": 2}

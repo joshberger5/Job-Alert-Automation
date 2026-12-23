@@ -3,9 +3,10 @@ import io
 import json
 import os
 import sys
+import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from datetime import datetime
+from queue import Empty, Queue
 from typing import IO
 
 from dotenv import load_dotenv
@@ -36,7 +37,7 @@ from infrastructure.llm_title_filter import GeminiTitleFilter
 
 load_dotenv()
 
-_FETCHER_TIMEOUT: int = 120  # seconds per fetcher before giving up
+_FETCHER_TIMEOUT: int = 120  # wall-clock seconds per fetcher, both attempts included
 
 
 class _Tee:
@@ -123,31 +124,43 @@ def _build_services(
 
 
 def _fetch_jobs(
-    fetchers: list[JobFetcher], timeout: int
+    fetchers: list[JobFetcher], timeout: float
 ) -> tuple[list[Job], list[FetcherFailure], list[str]]:
+    """Run all fetchers at once, skipping any still running after *timeout* seconds.
+
+    Uses daemon threads rather than ThreadPoolExecutor: leaving an executor's
+    ``with`` block (and interpreter exit) waits for every worker, so a hung
+    fetcher would block the run no matter what timeout was set.
+    """
     all_jobs: list[Job] = []
     failures: list[FetcherFailure] = []
     warnings: list[str] = []
-    _FetcherResult = tuple[str, list[Job], FetcherFailure | None]
-    with ThreadPoolExecutor(max_workers=max(len(fetchers), 1)) as pool:
-        futures: dict[Future[_FetcherResult], JobFetcher] = {
-            pool.submit(_run_fetcher, f): f for f in fetchers
-        }
-        for future in as_completed(futures):
-            try:
-                label: str
-                jobs: list[Job]
-                failure: FetcherFailure | None
-                label, jobs, failure = future.result(timeout=timeout)
-            except TimeoutError:
-                label = _fetcher_label(futures[future])
-                failures.append({"company": label, "error": "TIMEOUT", "attempts": 1})
-                continue
-            if failure is not None:
-                failures.append(failure)
-            else:
-                print(f"  [{label}] {len(jobs)} jobs")
-                all_jobs.extend(jobs)
+    results: Queue[tuple[int, tuple[str, list[Job], FetcherFailure | None]]] = Queue()
+
+    def _worker(index: int, fetcher: JobFetcher) -> None:
+        results.put((index, _run_fetcher(fetcher)))
+
+    pending: dict[int, JobFetcher] = dict(enumerate(fetchers))
+    deadline: float = time.monotonic() + timeout
+    for index, fetcher in pending.items():
+        threading.Thread(target=_worker, args=(index, fetcher), daemon=True).start()
+
+    while pending:
+        try:
+            done_index, (label, jobs, failure) = results.get(
+                timeout=max(deadline - time.monotonic(), 0)
+            )
+        except Empty:
+            break
+        del pending[done_index]
+        if failure is not None:
+            failures.append(failure)
+        else:
+            print(f"  [{label}] {len(jobs)} jobs")
+            all_jobs.extend(jobs)
+
+    for fetcher in pending.values():
+        failures.append({"company": _fetcher_label(fetcher), "error": "TIMEOUT", "attempts": 1})
     return all_jobs, failures, warnings
 
 
