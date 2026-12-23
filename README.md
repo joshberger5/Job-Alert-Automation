@@ -313,7 +313,7 @@ When `FEEDBACK_PAT` is set, each qualified job card in the email contains 👍 a
 **`feedback.yml` workflow** (`.github/workflows/feedback.yml`):
 1. Reads the vote payload from `github.event.client_payload`
 2. Appends a record to `feedback.json`, sorts by `voted_at`, and trims to the **50 most recent** records (`_trim_votes()` in `infrastructure/feedback_trimmer.py` mirrors this logic for unit tests)
-3. Reads `candidate_profile.yaml` and injects the reason arrays into `docs/feedback.html` (replacing `__THUMBS_UP_REASONS__` and `__THUMBS_DOWN_REASONS__` placeholders)
+3. Rewrites the reason lists in `docs/feedback.html` from `candidate_profile.yaml` (`infrastructure/feedback_page.py`, also run by `job_alerts.yml`)
 4. Commits both files with `[skip ci]` to avoid triggering `job_alerts.yml`
 
 **`feedback.json` schema** (each record):
@@ -337,7 +337,7 @@ py -m pytest tests/ -v --ignore=tests/e2e/
 py -m pytest tests/e2e/ -v
 ```
 
-286 unit tests across 29 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
+299 unit tests across 30 files, all passing with no network calls (all HTTP is mocked via `unittest.mock.patch`).
 
 ### E2E fetcher health checks
 
@@ -367,8 +367,9 @@ The `e2e` pytest marker is registered in `pytest.ini`.
 | `test_adzuna_similar_fetcher.py` | 10 | Job extraction from "Similar jobs" section, ID/salary/URL parsing, cross-seed deduplication, graceful degradation on HTTP errors and missing section |
 | `test_resume_profile_builder.py` | 25 | `minimum_salary` and reason tags loaded from YAML; taxonomy-gated tertiary extraction (single-occurrence excluded, taxonomy hit included, fail-open when no Gemini key); bare numbers excluded; `api`/`rest`/`html`/`github` excluded as stop words; company-name and mobile stop words; skill weights by category; years of experience from date ranges |
 | `test_feedback_bias_service.py` | 38 | No-file → multiplier 1.0; below-threshold token skipped; at-threshold token applied; min/max clamp (0.5/2.0); score delta in breakdown; multi-reason independent accumulation; every built-in reason affects similar jobs only, and one without a test case fails the suite; contract, location and pay edge cases |
+| `test_feedback_page.py` | 6 | Vote page reasons rewritten from YAML on every run, special characters escaped, both workflows use the module |
 | `test_oracle_fetcher.py` | 3 | Field mapping from ICE REST response, detail-page description extraction, pagination |
-| `test_jsearch_fetcher.py` | 3 | Field mapping, `job_is_remote` handling, salary formatting |
+| `test_jsearch_fetcher.py` | 10 | Field mapping, `job_is_remote` handling, salary formatting; contractor labels reach the contract filter |
 | `test_fetcher_health.py` | 10 | Consecutive failure increment, reset on success, new vs existing fetchers, timeout as failure, multi-fetcher isolation, timestamp recording |
 | `test_main_retry.py` | 4 | `_run_fetcher` succeeds on first attempt, retries once on failure, records failure after 2 attempts; a `TimeoutError` is retried like any other error |
 | `test_detail_timeout.py` | 3 | `_DETAIL_TIMEOUT == 12` in `WorkdayFetcher`, `IcimsFetcher`, `AdzunaSimilarFetcher` |

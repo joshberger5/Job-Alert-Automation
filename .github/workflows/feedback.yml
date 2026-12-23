@@ -48,20 +48,7 @@ jobs:
           EOF
 
       - name: Inject reasons into feedback.html
-        run: |
-          python - <<'EOF'
-          import json
-          import yaml
-          from pathlib import Path
-
-          profile: dict = yaml.safe_load(Path("candidate_profile.yaml").read_text(encoding="utf-8"))
-          up: str = json.dumps(profile["feedback_thumbs_up_reasons"])
-          down: str = json.dumps(profile["feedback_thumbs_down_reasons"])
-          template: str = Path("docs/feedback.html").read_text(encoding="utf-8")
-          template = template.replace("__THUMBS_UP_REASONS__", up)
-          template = template.replace("__THUMBS_DOWN_REASONS__", down)
-          Path("docs/feedback.html").write_text(template, encoding="utf-8")
-          EOF
+        run: python -m infrastructure.feedback_page
 
       - name: Commit changes
         run: |
