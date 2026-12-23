@@ -2,11 +2,14 @@
 import json
 import os
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from infrastructure.job_fetchers.jsearch_fetcher import JSearchFetcher
+from domain.candidate_profile import CandidateProfile
+from domain.filtering_policy import FilteringPolicy
 from domain.job import Job
 
 
@@ -60,3 +63,32 @@ def test_jsearch_field_mapping() -> None:
     assert "FL" in job.location
     # job_is_remote=false → remote is not True
     assert job.remote is not True
+
+
+@pytest.mark.parametrize(
+    ("label", "expected", "allowed"),
+    [
+        ("Contractor", "contract", False),
+        ("CONTRACTOR", "contract", False),
+        ("Full-time and Contractor", "full-time", True),
+        ("FULLTIME", "full-time", True),
+        ("Part-time", "part-time", True),
+        ("Intern", "internship", True),
+        (None, None, True),
+    ],
+)
+def test_jsearch_contract_jobs_reach_the_contract_filter(
+    label: str | None, expected: str | None, allowed: bool
+) -> None:
+    """JSearch says "Contractor", which used to slip past the filter's check for "contract"."""
+    fixture: dict[str, Any] = _load_fixture()
+    fixture["data"][0]["job_employment_type"] = label
+    with patch("requests.get", return_value=_mock_response(fixture)):
+        job: Job = JSearchFetcher(api_key="test-key", query="java developer").fetch()[0]
+    assert job.employment_type == expected
+
+    profile: CandidateProfile = CandidateProfile(
+        preferred_locations=["Jacksonville"], remote_allowed=True, ideal_max_experience_years=0,
+        core_skills={}, secondary_skills={}, open_to_contract=False,
+    )
+    assert FilteringPolicy().allows(job, profile) is allowed

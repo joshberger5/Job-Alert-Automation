@@ -235,7 +235,7 @@ _REASON_CASES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
     ("Wrong tech stack", "-1", {"title": "Java Developer"}, {"title": "JavaScript Developer"}),
     ("Not relevant title", "-1", {"title": "senior java  engineer"}, {"title": "Java Engineer"}),
     ("Wrong location", "-1", {"location": "Austin, Texas"}, {"location": "Dallas, TX"}),
-    ("Contract/not permanent", "-1", {"employment_type": "contractor"}, {"employment_type": "full-time"}),
+    ("Contract/not permanent", "-1", {"employment_type": "contract"}, {"employment_type": "full-time"}),
     ("Great pay", "+1", {"salary": "$150,000"}, {"salary": "$149,999"}),
 ]
 
