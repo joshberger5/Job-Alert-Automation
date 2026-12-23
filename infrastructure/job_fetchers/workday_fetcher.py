@@ -9,7 +9,7 @@ from domain.job import Job
 from infrastructure.job_fetchers._utils import infer_remote
 
 _DETAIL_TIMEOUT: int = 12
-_DETAIL_BATCH_TIMEOUT: int = 120
+_DETAIL_BATCH_TIMEOUT: int = 90  # below main._FETCHER_TIMEOUT so partial results are kept
 _DETAIL_WORKERS: int = 10
 
 

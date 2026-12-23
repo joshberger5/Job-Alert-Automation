@@ -6,6 +6,7 @@ from domain.scoring_policy import ScoringPolicy
 def _make_profile(
     core_skills: dict[str, int] | None = None,
     secondary_skills: dict[str, int] | None = None,
+    tertiary_skills: dict[str, int] | None = None,
 ) -> CandidateProfile:
     return CandidateProfile(
         preferred_locations=["Jacksonville"],
@@ -13,6 +14,7 @@ def _make_profile(
         ideal_max_experience_years=3,
         core_skills=core_skills if core_skills is not None else {"java": 4},
         secondary_skills=secondary_skills if secondary_skills is not None else {},
+        tertiary_skills=tertiary_skills if tertiary_skills is not None else {},
         open_to_contract=False,
     )
 
@@ -117,3 +119,37 @@ def test_qualifies_at_minimum_returns_true() -> None:
 
 def test_qualifies_above_minimum_returns_true() -> None:
     assert policy.qualifies(10) is True
+
+
+# ---------------------------------------------------------------------------
+# Secondary and tertiary skills
+# ---------------------------------------------------------------------------
+
+
+def test_all_skill_tiers_add_their_weight() -> None:
+    profile: CandidateProfile = _make_profile(
+        core_skills={"java": 4}, secondary_skills={"kafka": 2, "react": 2},
+        tertiary_skills={"docker": 1, "splunk": 1},
+    )
+    score, breakdown = policy.evaluate(_make_job("Java, Kafka and Docker."), profile)
+    assert breakdown == {"core:java": 4, "secondary:kafka": 2, "tertiary:docker": 1}
+    assert score == 7
+
+
+def test_secondary_and_tertiary_skills_match_whole_words() -> None:
+    profile: CandidateProfile = _make_profile(
+        core_skills={}, secondary_skills={"git": 2}, tertiary_skills={"go": 1}
+    )
+    score, breakdown = policy.evaluate(_make_job("Digital goods."), profile)
+    assert score == 0
+    assert breakdown == {}
+
+
+def test_secondary_and_tertiary_skills_satisfy_required_skills() -> None:
+    profile: CandidateProfile = _make_profile(
+        core_skills={}, secondary_skills={"kafka": 2}, tertiary_skills={"docker": 1}
+    )
+    job: Job = _make_job("No skills listed.", required_skills=["Kafka", "Docker", "Rust"])
+    score, breakdown = policy.evaluate(job, profile)
+    assert breakdown == {"missing:rust": -2}
+    assert score == -2

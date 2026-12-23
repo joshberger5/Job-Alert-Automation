@@ -1,6 +1,6 @@
 import requests
 from domain.job import Job
-from infrastructure.job_fetchers._utils import infer_remote
+from infrastructure.job_fetchers._utils import infer_remote, normalize_employment_type
 
 
 class LeverFetcher:
@@ -45,17 +45,7 @@ class LeverFetcher:
             location_str = categories.get("location", "")
             remote: bool | None = infer_remote(location_str)
 
-            commitment = (categories.get("commitment") or "").lower()
-            if "full" in commitment:
-                employment_type = "full-time"
-            elif "contract" in commitment:
-                employment_type = "contract"
-            elif "part" in commitment:
-                employment_type = "part-time"
-            elif "intern" in commitment:
-                employment_type = "internship"
-            else:
-                employment_type = None
+            employment_type: str | None = normalize_employment_type(categories.get("commitment"))
 
             jobs.append(Job(
                 id=item.get("id", ""),

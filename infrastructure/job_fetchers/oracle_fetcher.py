@@ -11,7 +11,7 @@ from infrastructure.job_fetchers._utils import infer_remote
 
 _LISTING_TIMEOUT: int = 10
 _DETAIL_TIMEOUT: int = 12
-_DETAIL_BATCH_TIMEOUT: int = 120
+_DETAIL_BATCH_TIMEOUT: int = 90  # below main._FETCHER_TIMEOUT so partial results are kept
 _DETAIL_WORKERS: int = 10
 _LIMIT: int = 25
 _ICE_PATH: str = "/hcmRestApi/resources/11.13.18.05/recruitingICEJobRequisitions"

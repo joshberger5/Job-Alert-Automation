@@ -222,3 +222,28 @@ def test_vote_link_url_structure() -> None:
     assert "?mytoken123" not in card_html
     assert "job_id=" in card_html
     assert "vote=" in card_html
+
+
+def test_vote_page_sends_everything_the_vote_link_carries() -> None:
+    """A field dropped anywhere between the email link and the vote silently disables reasons."""
+    import re
+    import urllib.parse
+    from pathlib import Path
+    from infrastructure.email_notifier import _vote_links
+    up_url, _ = _vote_links("https://x/feedback.html", "id-1", "100% Remote Dev", "A & B", "Austin, TX", "$90,000", "pat")
+    fields: dict[str, list[str]] = urllib.parse.parse_qs(urllib.parse.urlsplit(up_url).query)
+    assert fields == {
+        "job_id": ["id-1"], "vote": ["+1"], "title": ["100% Remote Dev"],
+        "company": ["A & B"], "location": ["Austin, TX"], "salary": ["$90,000"],
+    }
+
+    page: str = (Path(__file__).parent.parent / "docs" / "feedback.html").read_text(encoding="utf-8")
+    payload: re.Match[str] | None = re.search(r"client_payload: \{(.*?)\}", page, re.DOTALL)
+    assert payload is not None
+    sent: set[str] = set(re.findall(r"(\w+):", payload.group(1)))
+    assert sent == set(fields) | {"reasons", "voted_at"}
+    assert len(sent) <= 10  # GitHub's limit for client_payload
+    for name in fields:
+        assert f'params.get("{name}")' in page
+    # URLSearchParams already decodes; decoding again throws on titles containing "%"
+    assert "decodeURIComponent" not in page

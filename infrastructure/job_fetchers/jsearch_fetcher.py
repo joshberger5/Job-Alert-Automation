@@ -2,7 +2,7 @@ import requests
 from typing import Any
 
 from domain.job import Job
-from infrastructure.job_fetchers._utils import infer_remote
+from infrastructure.job_fetchers._utils import infer_remote, normalize_employment_type
 
 _BASE_URL: str = "https://jsearch.p.rapidapi.com/search"
 _HOST: str = "jsearch.p.rapidapi.com"
@@ -52,8 +52,7 @@ class JSearchFetcher:
         max_salary: int | None = item.get("job_max_salary")
         salary: str | None = f"${max_salary:,}" if max_salary is not None else None
 
-        emp_type_raw: str | None = item.get("job_employment_type")
-        employment_type: str | None = emp_type_raw.lower() if emp_type_raw else None
+        employment_type: str | None = normalize_employment_type(item.get("job_employment_type"))
 
         return Job(
             id=str(item.get("job_id", "")),

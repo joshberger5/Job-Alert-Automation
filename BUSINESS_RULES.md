@@ -46,7 +46,8 @@ satisfies either one.
 
 ### 1.5 Other Filters (applied before remote/location)
 - **Contract filter:** rejected when `profile.open_to_contract is False` and
-  `job.employment_type == "contract"`
+  `job.employment_type == "contract"`. Fetchers must convert their source's own label
+  (e.g. "Contractor") to `"contract"`; a job also offered full-time counts as `"full-time"`
 - **Salary floor:** rejected when the job's salary maximum is known and is below
   `profile.minimum_salary`. Missing or unparseable salary = fail-open (allowed).
 - **Experience gap:** rejected when the required years of experience creates a
@@ -72,6 +73,13 @@ satisfies either one.
   already-trimmed `feedback.json`
 - Only tokens with `|net_vote_score| >= 3` across all feedback records influence scoring
 - Net vote score is calculated per token across all feedback records
+- A token is what a reason tag refers to on the voted job: company, level word in the
+  title, technology in the title, full title, city, contract work, or pay. Tags are
+  mapped in `application/feedback_bias_service.py`
+- Every built-in reason must affect scoring and have a test case proving it
+- `Great pay` counts toward jobs whose listed annual salary is at least the voted job's
+- A reason in `candidate_profile.yaml` that isn't built in is matched literally against
+  the job text, and the run log prints a warning
 
 ---
 
@@ -147,8 +155,8 @@ blocklist additions.
 - Trimming logic exists in two places — keep them in sync:
   - `infrastructure/feedback_trimmer.py` (unit-tested)
   - Inline Python step in `feedback.yml` (runs in CI)
-- `docs/feedback.html` uses `__THUMBS_UP_REASONS__` and
-  `__THUMBS_DOWN_REASONS__` placeholders — never hardcode reasons in the HTML
+- The reasons in `docs/feedback.html` are rewritten from `candidate_profile.yaml` on
+  every job-alert run and every vote — change them in the YAML, never in the HTML
 - Votes older than 90 days are archived to `feedback_archive_YYYY_MM.json`
   **before** the main pipeline runs
 

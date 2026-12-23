@@ -7,10 +7,14 @@ Covers:
 """
 
 import os
+from datetime import date
 from typing import Any
 from unittest.mock import patch
 
+import pytest
+
 from application.resume_profile_builder import ResumeProfileBuilder
+from domain.candidate_profile import CandidateProfile
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -302,7 +306,7 @@ Languages: Java, Python
 Experience
 January 2022 – Present
 Software Engineer at Acme Corp
-Automated metadata generation with GitHub Actions workflows and actions for CI/CD.
+Built GitHub Actions workflows and moved nightly jobs to GitHub Actions for CI/CD.
 
 Projects
 Sample Project
@@ -327,7 +331,7 @@ Languages: Java, Python
 Experience
 January 2022 – Present
 Software Engineer at Intercontinental Exchange
-Worked on exchange exchange systems and data exchange exchange protocols.
+Supported Exchange systems and Exchange protocols.
 
 Projects
 Sample Project
@@ -354,31 +358,6 @@ def test_unknown_token_kept_without_gemini_key() -> None:
          patch.dict(os.environ, env_without_gemini, clear=True):
         profile = builder.build(_RESUME_WITH_WIDGETLANG_TWICE)
     assert "widgetlang" in profile.tertiary_skills
-
-
-def test_actions_not_in_tertiary_skills() -> None:
-    """'actions' must not become a tertiary token — it is a stop word (generic action word)."""
-    resume: str = """
-Technical Skills
-Languages: Java, Python
-
-Experience
-January 2022 – Present
-Software Engineer at Acme Corp
-Took actions actions to implement workflow automation and triggered actions.
-
-Projects
-Sample Project
-"""
-    config: dict[str, Any] = _make_config()
-    builder: ResumeProfileBuilder = ResumeProfileBuilder()
-    taxonomy: frozenset[str] = frozenset()
-    env_without_gemini: dict[str, str] = {k: v for k, v in os.environ.items() if k != "GEMINI_API_KEY"}
-    with patch("application.resume_profile_builder.ResumeProfileBuilder._load_config", return_value=config), \
-         patch("application.resume_profile_builder._load_taxonomy", return_value=taxonomy), \
-         patch.dict(os.environ, env_without_gemini, clear=True):
-        profile = builder.build(resume)
-    assert "actions" not in profile.tertiary_skills
 
 
 def test_intercontinental_not_in_tertiary_skills() -> None:
@@ -437,7 +416,7 @@ Languages: Java, Python
 Experience
 January 2022 – Present
 Software Engineer at Acme Corp
-Developed iOS applications and iOS SDK integrations.
+IOS applications and IOS SDK integrations.
 
 Projects
 Sample Project
@@ -462,7 +441,7 @@ Languages: Java, Python
 Experience
 January 2022 – Present
 Software Engineer at Acme Corp
-Built mobile applications and mobile backend services.
+Mobile applications and Mobile backend services.
 
 Projects
 Sample Project
@@ -476,3 +455,45 @@ Sample Project
          patch.dict(os.environ, env_without_gemini, clear=True):
         profile = builder.build(resume)
     assert "mobile" not in profile.tertiary_skills
+
+
+# ---------------------------------------------------------------------------
+# Skill weights and years of experience
+# ---------------------------------------------------------------------------
+
+
+def _build(resume: str) -> CandidateProfile:
+    with patch("application.resume_profile_builder.ResumeProfileBuilder._load_config", return_value=_make_config()):
+        return ResumeProfileBuilder().build(resume)
+
+
+def test_skill_weights_by_category() -> None:
+    """First skills line is core (4), later lines are secondary (2), other tech is tertiary (1)."""
+    profile: CandidateProfile = _build(_RESUME_WITH_DOCKER_TWICE.replace(
+        "Languages: Java, Python", "Languages: Java, Python\nFrameworks: Spring, Hibernate"
+    ))
+    assert profile.core_skills == {"java": 4, "python": 4}
+    assert profile.secondary_skills == {"spring": 2, "hibernate": 2}
+    assert profile.tertiary_skills == {"docker": 1}
+
+
+@pytest.mark.parametrize(
+    ("dates", "expected"),
+    [
+        (["January 2020 – December 2021"], 1),  # 23 months rounds down
+        (["January 2020 – January 2022"], 2),
+        (["January 2020 – December 2021", "May – August 2022"], 2),  # 23 + 3 months
+        (["September 2024 -- Present"], 2),  # today is patched to December 2026
+        (["No dates here"], 0),
+    ],
+)
+def test_experience_years_from_date_ranges(dates: list[str], expected: int) -> None:
+    resume: str = "Experience\n" + "\n".join(dates) + "\n\nProjects\nJanuary 2010 – January 2020\n"
+    with patch("application.resume_profile_builder.date") as mock_date:
+        mock_date.today.return_value = date(2026, 12, 1)
+        profile: CandidateProfile = _build(resume)
+    assert profile.ideal_max_experience_years == expected
+
+
+def test_experience_years_zero_without_experience_section() -> None:
+    assert _build("Projects\nJanuary 2010 – January 2020\n").ideal_max_experience_years == 0

@@ -1,4 +1,7 @@
+from typing import Any
 from unittest.mock import MagicMock
+
+import pytest
 
 from application.event_publisher import EventPublisher
 from application.feedback_bias_service import FeedbackBiasService
@@ -138,13 +141,29 @@ def test_filtered_out_result() -> None:
     assert records[0]["result"] == "filtered_out"
 
 
-def test_filtered_out_has_filter_reason() -> None:
-    svc, _, _, _, _ = _build_service(filtering=_make_filtering(allows=False))
-    records: list[JobRecord] = svc.process([_make_job()])
-
-    assert "filter_reason" in records[0]
-    assert isinstance(records[0]["filter_reason"], str)
-    assert len(records[0]["filter_reason"]) > 0
+@pytest.mark.parametrize(
+    ("job_fields", "expected"),
+    [
+        ({"employment_type": "contract"}, "contract role"),
+        (
+            {"description": "6 years experience required."},
+            "experience gap (6 yrs required, ideal max 3)",
+        ),
+        ({"location": "Seattle, WA"}, "location mismatch (not remote, not preferred location)"),
+    ],
+)
+def test_filtered_out_filter_reason(job_fields: dict[str, Any], expected: str) -> None:
+    """The recorded reason names the rule that rejected the job, using the real policy."""
+    svc: JobProcessingService = JobProcessingService(
+        repository=_make_repo(),
+        scoring_policy=_make_scoring(),
+        filtering_policy=FilteringPolicy(),
+        profile=_make_profile(),
+        event_publisher=_make_publisher(),
+    )
+    records: list[JobRecord] = svc.process([_make_job(**job_fields)])
+    assert records[0]["result"] == "filtered_out"
+    assert records[0]["filter_reason"] == expected
 
 
 def test_filtered_out_saves_with_zero_score() -> None:
@@ -380,3 +399,21 @@ def test_scored_record_has_feedback_multiplier() -> None:
     assert "feedback_multiplier" in records[0]
     assert isinstance(records[0]["feedback_multiplier"], float)
     assert records[0]["feedback_multiplier"] == 1.0
+
+
+def test_job_is_passed_to_feedback_bias() -> None:
+    """Both scored and unverified-remote jobs need it for votes to match them."""
+    for filtering in (_make_filtering(), _make_filtering(allows=False, is_unverified_remote=True)):
+        bias: MagicMock = MagicMock()
+        bias.apply.return_value = (10, {}, 1.0)
+        svc: JobProcessingService = JobProcessingService(
+            repository=_make_repo(),
+            scoring_policy=_make_scoring(score=10),
+            filtering_policy=filtering,
+            profile=_make_profile(),
+            event_publisher=_make_publisher(),
+            feedback_bias_service=bias,
+        )
+        job: Job = _make_job()
+        svc.process([job])
+        assert bias.apply.call_args.kwargs == {"job": job}

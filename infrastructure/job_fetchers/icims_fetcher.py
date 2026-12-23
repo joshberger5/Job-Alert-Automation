@@ -28,7 +28,7 @@ _BASE_HEADERS: dict[str, str] = {
 }
 
 _DETAIL_TIMEOUT: int = 12
-_DETAIL_BATCH_TIMEOUT: int = 120
+_DETAIL_BATCH_TIMEOUT: int = 90  # below main._FETCHER_TIMEOUT so partial results are kept
 _DETAIL_WORKERS: int = 10
 
 
