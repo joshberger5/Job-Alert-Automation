@@ -150,7 +150,7 @@ py main.py
 
 ### 2 — Fetching
 
-All fetchers implement the `JobFetcher` protocol (`fetch() -> list[Job]`) and run **concurrently** via `ThreadPoolExecutor`. Each has a 120-second wall-clock timeout covering all of its attempts; a hung fetcher is recorded as `TIMEOUT` and skipped without blocking the rest. Each fetcher is attempted up to **2 times** before being recorded as a `FetcherFailure` and skipped. Fetcher wiring lives in `infrastructure/fetcher_registry.py`.
+All fetchers implement the `JobFetcher` protocol (`fetch() -> list[Job]`) and run **concurrently**, each in its own thread. Each has a 120-second wall-clock timeout covering all of its attempts; a hung fetcher is recorded as `TIMEOUT` and skipped without blocking the rest. Each fetcher is attempted up to **2 times** before being recorded as a `FetcherFailure` and skipped. Fetcher wiring lives in `infrastructure/fetcher_registry.py`.
 
 | Source | Class | API Mechanism |
 |---|---|---|

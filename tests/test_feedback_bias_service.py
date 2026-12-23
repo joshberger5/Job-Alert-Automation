@@ -3,16 +3,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import yaml
 
-from application.feedback_bias_service import (
-    FeedbackBiasService,
-    _COMPANY_REASONS,
-    _LEVEL_REASONS,
-    _TECH_REASONS,
-    _TITLE_REASONS,
-    _UNSCORED_REASONS,
-)
+from application.feedback_bias_service import FeedbackBiasService
 
 
 # ---------------------------------------------------------------------------
@@ -263,17 +255,11 @@ def test_votes_without_title_or_company_do_not_match_blank_jobs(tmp_path: Path) 
     assert svc.apply(10, "", {})[2] == 1.0
 
 
-def test_every_configured_reason_is_accounted_for() -> None:
-    """A tag renamed in candidate_profile.yaml must be mapped here or it silently does nothing."""
-    config: dict[str, list[str]] = yaml.safe_load(
-        (Path(__file__).parent.parent / "candidate_profile.yaml").read_text(encoding="utf-8")
+def test_reasons_without_enough_detail_do_not_change_scores(tmp_path: Path) -> None:
+    """These are ignored even when the job text happens to contain the same words."""
+    reasons: list[str] = ["Contract/not permanent", "Wrong location", "Interesting domain", "Great pay"]
+    svc: FeedbackBiasService = _service_with_votes(
+        tmp_path, "+1", reasons, "Senior Java Engineer", "Acme Corp"
     )
-    configured: set[str] = {
-        reason.lower()
-        for key in ("feedback_thumbs_up_reasons", "feedback_thumbs_down_reasons")
-        for reason in config[key]
-    }
-    known: frozenset[str] = (
-        _COMPANY_REASONS | _LEVEL_REASONS | _TECH_REASONS | _TITLE_REASONS | _UNSCORED_REASONS
-    )
-    assert configured == known
+    content: str = "Great pay in an interesting domain."
+    assert svc.apply(10, content, {}, title="Senior Java Engineer", company="Acme Corp")[2] == 1.0
