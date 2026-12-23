@@ -181,9 +181,7 @@ class TestLandstarFetcherMultiLocation:
         )
         with patch("requests.Session.post", return_value=_mock_response([posting])):
             jobs = LandstarFetcher().fetch()
-        assert "Jacksonville, FL" in jobs[0].location
-        assert "Rockford, IL" in jobs[0].location
-        assert "or" in jobs[0].location
+        assert jobs[0].location == "Jacksonville, FL or Rockford, IL"
 
 
 class TestLandstarFetcherPagination:
