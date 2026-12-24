@@ -156,23 +156,25 @@
       {Intercontinental Exchange}{September 2024 -- Present}
       {Software Engineer}{Jacksonville, Florida}
       \resumeItemListStart
-        \resumeItem{Enabled a 62-person team across two departments to close 96 metadata tickets in a one-day push, eliminating 30 to 45 minutes of manual work per ticket, by building the Java RAG pipeline and Claude 3.7 Sonnet API integration behind a tool that drafts metadata for legacy mainframe UI fields, grounded on 34,000+ field descriptions extracted in Python by matching 3,100+ HTML documentation pages to 1,700+ views despite no shared identifiers.}
+        \resumeItem{Enabled a 62-person team across two departments to close 96 tickets in one day, saving 30 to 45 minutes of manual work per ticket, by building the Java RAG pipeline and Claude 3.7 Sonnet API integration behind a metadata-drafting tool.}
 
-        \resumeItem{Cut a high-volume endpoint's latency by 97\% (10.5s to 0.4s average, 14.7s to 0.7s at p99) by moving duplicate detection into a hashed, indexed database lookup with an advisory lock, so other teams could migrate to it.}
+        \resumeItem{Grounded the tool's drafts in 34,000+ legacy mainframe UI field descriptions, extracted in Python by matching 3,100+ HTML documentation pages to 1,700+ views despite no shared identifiers.}
 
-        \resumeItem{Eliminated N+1 queries on five endpoints through entity graphs and batch fetching, ending 504 timeouts and cutting one endpoint from 12.3s to 1.4s; added Hibernate-statistics tests that fail if the N+1s return.}
+        \resumeItem{Cut latency by 97\% (10.5s to 0.4s average, 14.7s to 0.7s p99) on an endpoint with 400k+ requests per month by moving duplicate detection into a hashed, indexed database lookup with an advisory lock, letting other teams migrate to it.}
 
-        \resumeItem{Led a 15,000-line rewrite moving a core service off a forked task-management library pinned to an end-of-life Spring Boot version onto an in-house data store; load testing created 197,000+ records in 30 minutes with zero failed requests and a 258ms median.}
+        \resumeItem{Eliminated N+1 queries on five endpoints totaling 6 million+ requests per month, ending 504 timeouts and cutting one from 12.3s to 1.4s on average, by using entity graphs and batch fetching; added Hibernate Statistics regression tests.}
 
-        \resumeItem{Pinpointed the failure in 30 seconds in a priority-1 outage that broke cross-system sync for every client after the tech leads had been stuck for hours; ran the full four service UI-to-Kafka path locally to rule out application logic and demoed it to the team, traced the cause to a library upgrade that broke a case-sensitive message header, and shipped case-insensitive header handling across two services so the upgrade could be reapplied.}
+        \resumeItem{Migrated a service with 2.7 million+ requests per month off a forked library pinned to an end-of-life Spring Boot version, load testing 197k+ records in 30 minutes with a 258ms median and zero failed requests, by rewriting the service onto an in-house data store.}
 
-        \resumeItem{Replaced a service's 276 tests with 347 that run 59s faster, raising mutation coverage from 84\% to 95\% and swapped Kafka timeout tests that could stall the suite for 1,100+ seconds for configuration tests that run in under 2 seconds, and deleted 100+ unused mock files.}
+        \resumeItem{Pinpointed the cause of a priority-1 outage that broke cross-system sync for every client, affecting Kafka listeners with 500k+ events per month, by running the full four-service UI-to-Kafka path locally to rule out application logic; shipped case-insensitive header handling across two services so the library upgrade that caused it could be reapplied.}
 
-        \resumeItem{Shipped reopening closed tasks across four services before a client's production launch deadline, including syncing with a legacy mainframe task system, and fixed two bugs it exposed: a stale API contract that turned any list containing a reopened task into a 500, and an infinite Kafka retry loop triggered by a stale message schema, which I made non-retryable before it reached production.}
+        \resumeItem{Raised a service's mutation coverage from 84\% to 95\% and made its tests run 59 seconds faster by replacing all 276 tests with 347 written from scratch; swapped Kafka timeout tests, which could stall the suite for 1,100+ seconds, for configuration tests that run in under 2 seconds.}
 
-        \resumeItem{Integrated a Temporal workflow engine with a task platform across 7 repositories so mortgage servicers can launch and track automated business processes from their task queue, including human-in-the-loop steps, and the work was featured in a CTO demo.}
+        \resumeItem{Shipped a reopen feature for closed tasks before a client's production launch deadline by building it across four services and syncing it with a legacy mainframe; fixed two bugs it exposed: a stale API contract that turned any list containing a reopened task into a 500, and an infinite Kafka retry loop triggered by a stale message schema, stopped before production.}
 
-        \resumeItem{Added live mainframe loan data to each task's info panel in a React/TypeScript microfrontend; first moved another team's components and types into the shared UI library so both products import one copy instead of maintaining diverging forks, and built the backend-for-frontend endpoints behind it.}
+        \resumeItem{Integrated a Temporal workflow engine with a task platform across 7 repositories so mortgage servicers can launch and track automated business processes from their task queue, including human-in-the-loop steps; featured in a CTO demo.}
+
+        \resumeItem{Added live mainframe loan data to each task's info panel in a React/TypeScript microfrontend by building the backend-for-frontend endpoints behind it and moving another team's components and types into a shared UI library, so both products import one copy instead of maintaining diverging forks.}
 
     \resumeItemListEnd
 
@@ -181,9 +183,7 @@
       {Software Engineer Intern}{Jacksonville, Florida}
       \resumeItemListStart
       
-        \resumeItem{Led a 6-person intern team that delivered a production-ready backend service integrated with legacy mainframe systems.}
-
-        \resumeItem{1 of 3 interns out of 50+ to receive a return offer.}
+        \resumeItem{Led a 6-person intern team to build a Spring Boot service that lets escrow staff view and edit mainframe flood certificate data, and delivered read, create, and update endpoints in 4 weeks.}
         
     \resumeItemListEnd
 
